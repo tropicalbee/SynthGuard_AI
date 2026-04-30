@@ -14,6 +14,7 @@ import os
 # ==========================================
 st.set_page_config(
     page_title="SynthGuard AI - Detect the unreal",
+    
     layout="wide",
     initial_sidebar_state="expanded"
 )
