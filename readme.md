@@ -144,7 +144,7 @@ To run it yourself, add CIFAKE to a Kaggle notebook with a GPU. `requirements.tx
 | `website/` | The project website, built with React and Vite |
 | `requirements.txt` | Pinned packages for the app |
 | `fake *.jpg`, `real *.jpg` | The sample images |
-| `real_vs_ai_model.pth`, `deepfake-image-detector-using-resnet-50-transfer (1).ipynb` | The original ResNet-50 and its notebook. The app no longer uses them. |
+| `experiments/` | The original ResNet-50 model and its notebook. The app doesn't use them. |
 
 ## Dataset credits
 
