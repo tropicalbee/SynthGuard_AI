@@ -153,7 +153,7 @@ To run it yourself, add CIFAKE to a Kaggle notebook with a GPU. `requirements.tx
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE). The Geist font in `static/` has its own [license](static/geist-license.txt), the SIL Open Font License 1.1.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). If you redistribute SynthGuard AI or build on it, keep the NOTICE file. The Geist font in `static/` has its own [license](static/geist-license.txt), the SIL Open Font License 1.1.
 
 ---
 
