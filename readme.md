@@ -1,13 +1,18 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="SynthGuard AI logo" width="84" height="84">
+
 # SynthGuard AI
 
 **Detect the unreal.**
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)
-![PyTorch](https://img.shields.io/badge/PyTorch-ConvNeXt--Tiny-EE4C2C)
-![CIFAKE](https://img.shields.io/badge/Dataset-CIFAKE-555555)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-63d79d?labelColor=0b0f0d)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-63d79d?labelColor=0b0f0d)
+![Model: ConvNeXt-Tiny](https://img.shields.io/badge/Model-ConvNeXt--Tiny-63d79d?labelColor=0b0f0d)
+![Test accuracy: 98.70%](https://img.shields.io/badge/Test_accuracy-98.70%25-63d79d?labelColor=0b0f0d)
+![Dataset: CIFAKE](https://img.shields.io/badge/Dataset-CIFAKE-63d79d?labelColor=0b0f0d)
+
+<img src="assets/app.png" alt="The app after checking a tiny picture of a horse. The answer is AI-made, 99.6% sure, and a bar shows the score at the AI-made end." width="100%">
 
 </div>
 
@@ -95,6 +100,10 @@ The app opens in your browser at http://127.0.0.1:8000. Press Ctrl+C in the term
 
 Drop a JPG, PNG or WEBP file on the page, paste one, or click a sample. Files can be up to 10 MB.
 
+This is what a doubtful image looks like. The model leaned towards AI-made for this real photo of a plane, but at 91.5% it wasn't sure enough to say so.
+
+<img src="assets/not-sure.png" alt="The app after checking a tiny photo of a plane. The answer is Not sure, 91.5% sure but it needs 92.2%, and the bar shows the score just outside the AI-made end." width="85%">
+
 | Part of the page | What it means |
 | --- | --- |
 | The large answer | Real photo, AI-made or Not sure |
@@ -128,6 +137,7 @@ To run it yourself, add CIFAKE to a Kaggle notebook with a GPU. `requirements.tx
 | --- | --- |
 | `app.py` | The app: a small local server and the model code |
 | `static/` | The app's page and its font |
+| `assets/` | The logo and the screenshots on this page |
 | `models/` | The trained model and its settings |
 | `notebooks/` | Every experiment, with its output |
 | `results/` | The result tables and charts |
