@@ -1,0 +1,14 @@
+{
+  "run": "F. ConvNeXt-Tiny",
+  "arch": "convnext_tiny",
+  "input_size": 224,
+  "classes": [
+    "FAKE",
+    "REAL"
+  ],
+  "temperature": 2.0,
+  "confidence_limit": 0.9219217896461487,
+  "test_accuracy": 98.70499968528748,
+  "damaged_accuracy": 95.2619993686676,
+  "quick_run": false
+}
