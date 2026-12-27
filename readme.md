@@ -6,11 +6,11 @@
 
 **Detect the unreal.**
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-63d79d?labelColor=0b0f0d)](LICENSE)
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-63d79d?labelColor=0b0f0d)
-![Model: ConvNeXt-Tiny](https://img.shields.io/badge/Model-ConvNeXt--Tiny-63d79d?labelColor=0b0f0d)
-![Test accuracy: 98.70%](https://img.shields.io/badge/Test_accuracy-98.70%25-63d79d?labelColor=0b0f0d)
-![Dataset: CIFAKE](https://img.shields.io/badge/Dataset-CIFAKE-63d79d?labelColor=0b0f0d)
+[![License: Apache 2.0](assets/badges/license.svg)](LICENSE)
+![Python: 3.11+](assets/badges/python.svg)
+![Model: ConvNeXt-Tiny](assets/badges/model.svg)
+![Test accuracy: 98.70%](assets/badges/accuracy.svg)
+![Dataset: CIFAKE](assets/badges/dataset.svg)
 
 <img src="assets/app.png" alt="The app after checking a tiny picture of a horse. The answer is AI-made, 99.6% sure, and a bar shows the score at the AI-made end." width="100%">
 
