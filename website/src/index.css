@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+
+/* shadcn/ui tokens. The site is dark only. Jade means Real photo, amber AI-made, grey Not sure. Red is kept for wrong answers. */
+:root {
+  --background: #050706;
+  --foreground: #f1f5f3;
+  --card: #0b0f0d;
+  --card-foreground: #f1f5f3;
+  --primary: #edf3f0;
+  --primary-foreground: #07100b;
+  --muted: #121815;
+  --muted-foreground: #9aa8a1;
+  --accent: #141b17;
+  --accent-foreground: #f1f5f3;
+  --border: #1c2521;
+  --input: #2a3630;
+  --ring: #7ce0ae;
+  --real: #63d79d;
+  --made: #f0a24b;
+  --wrong: #f2635a;
+  --unsure: #56635c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-real: var(--real);
+  --color-made: var(--made);
+  --color-wrong: var(--wrong);
+  --color-unsure: var(--unsure);
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; scrollbar-color: #26312b var(--background); }
+  html, body { overflow-x: clip; }
+  body { @apply bg-background font-sans text-foreground antialiased; }
+  h1, h2 { @apply font-medium text-balance; letter-spacing: -.045em; }
+  h1 { font-size: clamp(2.75rem, 1.7rem + 4.1vw, 5.25rem); line-height: .98; }
+  h2 { font-size: clamp(2rem, 1.4rem + 2.3vw, 3.5rem); line-height: 1.04; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--real); color: var(--background); }
+}
+
+@utility wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: clamp(1.25rem, 3vw, 2.5rem); }
+
+/* A sheet of glass: faint body, bright cut edge, and a second edge behind it for thickness. */
+.plate { position: absolute; inset: 0; border-radius: 22px; background: linear-gradient(118deg, rgb(120 235 180 / .30), rgb(20 90 58 / .16) 34%, rgb(6 26 17 / .34) 70%, rgb(80 220 150 / .20)); }
+.plate::before, .plate::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.6px;
+  background: linear-gradient(128deg, #d8ffe9 2%, rgb(110 235 172 / .85) 16%, rgb(50 140 95 / .22) 44%, rgb(30 80 55 / .12) 62%, rgb(130 245 190 / .75) 96%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.plate::after { transform: translate(9px, 3px); opacity: .42; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

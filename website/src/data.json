@@ -1,0 +1,190 @@
+{
+ "runs": [
+  {
+   "id": "A",
+   "name": "Logistic regression",
+   "clean": 75.52,
+   "damaged": 56.95,
+   "mistakes": 4896,
+   "realWrong": 2351,
+   "aiWrong": 2545,
+   "minutes": 0.03
+  },
+  {
+   "id": "B",
+   "name": "Original recipe",
+   "clean": 97.22,
+   "damaged": 82.99,
+   "mistakes": 555,
+   "realWrong": 358,
+   "aiWrong": 197,
+   "minutes": 12.83
+  },
+  {
+   "id": "C",
+   "name": "All layers trained",
+   "clean": 98.09,
+   "damaged": 82.22,
+   "mistakes": 382,
+   "realWrong": 258,
+   "aiWrong": 124,
+   "minutes": 27.34
+  },
+  {
+   "id": "D",
+   "name": "Better schedule",
+   "clean": 98.77,
+   "damaged": 81.36,
+   "mistakes": 246,
+   "realWrong": 155,
+   "aiWrong": 91,
+   "minutes": 26.61
+  },
+  {
+   "id": "E",
+   "name": "Damaged-image training",
+   "clean": 98.51,
+   "damaged": 93.92,
+   "mistakes": 299,
+   "realWrong": 203,
+   "aiWrong": 96,
+   "minutes": 26.58
+  },
+  {
+   "id": "F",
+   "name": "ConvNeXt-Tiny",
+   "clean": 98.7,
+   "damaged": 95.26,
+   "mistakes": 259,
+   "realWrong": 184,
+   "aiWrong": 75,
+   "minutes": 39.38
+  },
+  {
+   "id": "G",
+   "name": "Small ResNet-18, 32px",
+   "clean": 97.9,
+   "damaged": 93.77,
+   "mistakes": 420,
+   "realWrong": 283,
+   "aiWrong": 137,
+   "minutes": 8.47
+  },
+  {
+   "id": "H",
+   "name": "E, F and G voting",
+   "clean": 98.86,
+   "damaged": 95.34,
+   "mistakes": 229,
+   "realWrong": 161,
+   "aiWrong": 68,
+   "minutes": null
+  }
+ ],
+ "damage": [
+  {
+   "kind": "clean",
+   "accuracy": 98.7,
+   "answered": 93.9,
+   "right": 99.81
+  },
+  {
+   "kind": "blur",
+   "accuracy": 98.44,
+   "answered": 91.36,
+   "right": 99.8
+  },
+  {
+   "kind": "shrink",
+   "accuracy": 98.3,
+   "answered": 90.58,
+   "right": 99.78
+  },
+  {
+   "kind": "jpeg",
+   "accuracy": 98.27,
+   "answered": 91.16,
+   "right": 99.81
+  },
+  {
+   "kind": "noise",
+   "accuracy": 87.05,
+   "answered": 75.55,
+   "right": 95.16
+  },
+  {
+   "kind": "low contrast",
+   "accuracy": 94.24,
+   "answered": 82.38,
+   "right": 98.74
+  }
+ ],
+ "limit": 92.2,
+ "chosen": "F",
+ "again": {
+  "clean": 98.63,
+  "damaged": 94.65
+ },
+ "mistakes": [
+  {
+   "said": "AI-made",
+   "sure": 100
+  },
+  {
+   "said": "AI-made",
+   "sure": 99
+  },
+  {
+   "said": "AI-made",
+   "sure": 99
+  },
+  {
+   "said": "AI-made",
+   "sure": 99
+  },
+  {
+   "said": "Real photo",
+   "sure": 98
+  },
+  {
+   "said": "AI-made",
+   "sure": 98
+  },
+  {
+   "said": "AI-made",
+   "sure": 97
+  },
+  {
+   "said": "AI-made",
+   "sure": 97
+  },
+  {
+   "said": "AI-made",
+   "sure": 97
+  },
+  {
+   "said": "AI-made",
+   "sure": 96
+  },
+  {
+   "said": "AI-made",
+   "sure": 96
+  },
+  {
+   "said": "AI-made",
+   "sure": 96
+  }
+ ],
+ "examples": [
+  {
+   "subject": "AI-made truck",
+   "leaned": "AI-made",
+   "sure": 99.67
+  },
+  {
+   "subject": "Real photo of a plane",
+   "leaned": "AI-made",
+   "sure": 91.52
+  }
+ ]
+}
