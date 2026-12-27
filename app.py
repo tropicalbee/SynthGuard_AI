@@ -1,160 +1,171 @@
-import streamlit as st
-import torch
-import torchvision
-from torch import nn
-from torchvision import transforms
-from PIL import Image, ImageOps
-import torch.nn.functional as F
-import time
-import psutil
+"""SynthGuard AI: checks whether a small image is a real photo or AI-made.
+
+Run `python app.py`. The page opens at http://127.0.0.1:8000 and works offline.
+"""
+
+import base64
+import io
+import json
+import math
 import os
+import threading
+import time
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-# ==========================================
-# PAGE CONFIGURATION
-# ==========================================
-st.set_page_config(
-    page_title="SynthGuard AI - Detect the unreal",
-    
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+import torch
+import torch.nn.functional as F
+from PIL import Image, ImageOps
+from torchvision.models import convnext_tiny
+from torchvision.transforms.functional import normalize, pil_to_tensor
 
-# Custom CSS for a clean, clinical, professional look
-st.markdown("""
-    <style>
-    .main {background-color: #f8f9fa;}
-    .stProgress .st-bo {background-color: #0056b3;}
-    .st-emotion-cache-1v0mbdj {margin-top: -2rem;}
-    h1, h2, h3 {font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333333;}
-    </style>
-    """, unsafe_allow_html=True)
+ROOT = Path(__file__).resolve().parent
+SETTINGS = json.loads((ROOT / "models" / "synthguard_model.json").read_text(encoding="utf-8"))
+ADDRESS = ("127.0.0.1", 8000)
+PHOTO_SIZE = 32  # every CIFAKE image is 32 by 32, so larger ones are shrunk to match
+MAX_BYTES = 10 * 1024 * 1024
+MAX_PIXELS = 40_000_000
 
-# ==========================================
-# CONSTANTS & SETUP
-# ==========================================
-DEVICE = "cpu" # Enforced for local laptop inference
-MODEL_PATH = "real_vs_ai_model.pth"
-CLASSES = ["FAKE", "REAL"] 
+FILES = {
+    "/": ("static/index.html", "text/html; charset=utf-8"),
+    "/geist.woff2": ("static/geist.woff2", "font/woff2"),
+    "/mark.svg": ("website/public/mark.svg", "image/svg+xml"),
+}
+for kind in ("fake", "real"):
+    for number in (1, 2, 3):
+        FILES[f"/samples/{kind}-{number}.jpg"] = (f"{kind} {number}.jpg", "image/jpeg")
 
-IMG_SIZE = 224
-val_transform = transforms.Compose([
-    transforms.Resize((IMG_SIZE, IMG_SIZE)),
-    transforms.ToTensor(),
-    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
-])
 
-# ==========================================
-# CACHE THE MODEL
-# ==========================================
-@st.cache_resource
+def read_weights(path):
+    """Read a .safetensors file: an 8-byte header length, a JSON header, then the raw numbers."""
+    data = bytearray(path.read_bytes())
+    start = 8 + int.from_bytes(data[:8], "little")
+    header = json.loads(data[8:start])
+    header.pop("__metadata__", None)
+    types = {"F16": torch.float16, "F32": torch.float32}
+    return {
+        name: torch.frombuffer(
+            data, dtype=types[item["dtype"]], count=math.prod(item["shape"]), offset=start + item["data_offsets"][0]
+        ).reshape(item["shape"])
+        for name, item in header.items()
+    }
+
+
 def load_model():
-    model = torchvision.models.resnet50(weights=None)
-    model.fc = nn.Linear(model.fc.in_features, 2)
-    
+    model = convnext_tiny(weights=None)
+    model.classifier[2] = torch.nn.Linear(model.classifier[2].in_features, len(SETTINGS["classes"]))
+    model.load_state_dict(read_weights(ROOT / "models" / "model.safetensors"))
+    return model.eval()
+
+
+def open_image(data):
+    """Return the uploaded image as upright RGB, or raise ValueError with a message for the visitor."""
     try:
-        model.load_state_dict(torch.load(MODEL_PATH, map_location=DEVICE))
-    except Exception as e:
-        st.error(f"System Error: Unable to load model weights. Details: {e}")
-        st.stop()
-        
-    model = model.to(DEVICE)
-    model.eval()
-    return model
+        image = Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP"))
+        if image.width * image.height > MAX_PIXELS:
+            raise Image.DecompressionBombError
+        return ImageOps.exif_transpose(image).convert("RGB")
+    except Image.DecompressionBombError:
+        raise ValueError("That image has too many pixels. Try a smaller one.") from None
+    except (OSError, SyntaxError, ValueError):
+        raise ValueError("That file could not be read. Use a JPG, PNG or WEBP image.") from None
 
-model = load_model()
 
-# ==========================================
-# SIDEBAR UI
-# ==========================================
-with st.sidebar:
-    st.title("System Parameters")
-    st.markdown("Configuration and specifications of the deployed forensics model.")
-    
-    st.divider()
-    
-    st.markdown("### Model Specifications")
-    st.write("**Architecture:** ResNet-50 (Fine-tuned)")
-    st.write("**Training Dataset:** CIFAKE")
-    st.write("**Validation Accuracy:** 98.0%")
-    st.write(f"**Compute Environment:** {DEVICE.upper()}")
-    
-    st.divider()
-    st.caption("Application intended for research and forensic analysis of synthetic media.")
+def check(model, image):
+    """Score one image with the same steps as the training notebook."""
+    started = time.perf_counter()
+    small = ImageOps.fit(image, (PHOTO_SIZE, PHOTO_SIZE), Image.Resampling.BICUBIC)
+    pixels = pil_to_tensor(small).unsqueeze(0).float() / 255
+    side = SETTINGS["input_size"]
+    pixels = F.interpolate(pixels, size=(side, side), mode="bilinear", align_corners=False)
+    pixels = normalize(pixels, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    with torch.inference_mode():
+        scores = torch.softmax(model(pixels)[0] / SETTINGS["temperature"], dim=0).tolist()
+    fake, real = (scores[SETTINGS["classes"].index(name)] for name in ("FAKE", "REAL"))
 
-# ==========================================
-# MAIN UI
-# ==========================================
-st.title("SynthGuard AI")
-st.markdown("A deep learning-based diagnostic system for the detection of generative AI artifacts and synthetic noise patterns.")
+    if max(fake, real) < SETTINGS["confidence_limit"]:
+        answer = "Not sure"
+    else:
+        answer = "Real photo" if real > fake else "AI-made"
+    seen = io.BytesIO()
+    small.save(seen, "PNG")
+    return {
+        "answer": answer,
+        "real": real * 100,
+        "fake": fake * 100,
+        "width": image.width,
+        "height": image.height,
+        "seen": "data:image/png;base64," + base64.b64encode(seen.getvalue()).decode(),
+        "ms": (time.perf_counter() - started) * 1000,
+    }
 
-uploaded_file = st.file_uploader("Select Image File (JPG, PNG, WEBP)", type=["jpg", "jpeg", "png", "webp"])
 
-if uploaded_file is not None:
-    # 1. Open and standardize image orientation
-    image = Image.open(uploaded_file).convert("RGB")
-    image = ImageOps.exif_transpose(image)
-    
-    # 2. Layout: Two columns for comparative view
-    col1, col2 = st.columns([1, 1.2], gap="large")
-    
-    with col1:
-        st.image(image, caption="Source Subject", use_container_width=True)
-        
-    with col2:
-        st.markdown("### Diagnostic Report")
-        
-        with st.spinner("Executing tensor operations and feature extraction..."):
-            # Preprocess
-            input_tensor = val_transform(image).unsqueeze(0).to(DEVICE)
-            
-            # --- CPU PROFILING ---
-            start_time = time.perf_counter()
-            
-            # Track RAM before inference
-            process = psutil.Process(os.getpid())
-            mem_before = process.memory_info().rss
-            
-            # Inference pass
-            with torch.no_grad():
-                outputs = model(input_tensor)
-                probabilities = F.softmax(outputs, dim=1)[0]
-                confidence, pred_idx = torch.max(probabilities, dim=0)
-                
-            # Stop timer
-            inference_time_ms = (time.perf_counter() - start_time) * 1000
-            
-            # Track RAM after inference
-            mem_used = process.memory_info().rss - mem_before
-            mem_used_mb = max(0, mem_used / (1024 ** 2)) 
-            # ---------------------
-            
-            pred_label = CLASSES[pred_idx.item()]
-            conf_percentage = confidence.item() * 100
-            
-            # Display Clinical Prediction
-            if pred_label == "FAKE":
-                st.error("### Classification: AI-Generated Media")
-                st.markdown("*Analysis indicates a high probability of synthetic manipulation. Structural anomalies and unnatural noise distributions detected.*")
-            else:
-                st.success("### Classification: Authentic Photograph")
-                st.markdown("*Analysis verifies natural sensor noise and lighting variance consistent with standard photographic equipment.*")
-            
-            # Confidence Progress Bar
-            st.progress(int(conf_percentage))
-            
-            st.divider()
-            
-            # Display Metrics Dashboard
-            st.markdown("#### Execution Metrics")
-            m1, m2, m3 = st.columns(3)
-            m1.metric(label="Model Confidence", value=f"{conf_percentage:.2f}%")
-            m2.metric(label="Inference Latency", value=f"{inference_time_ms:.1f} ms")
-            m3.metric(label="Memory Overhead", value=f"{mem_used_mb:.2f} MB")
-            
-            with st.expander("View Raw Tensor Data"):
-                st.code(f"""
-Logit Values: {outputs.cpu().numpy()}
-Class 0 (FAKE) Probability: {probabilities[0].item():.6f}
-Class 1 (REAL) Probability: {probabilities[1].item():.6f}
-Hardware Acceleration: None ({DEVICE})
-                """)
+class Handler(BaseHTTPRequestHandler):
+    model = None
+    lock = threading.Lock()  # one image at a time keeps memory use low
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path not in FILES:
+            return self.send_error(404)
+        name, content_type = FILES[path]
+        body = (ROOT / name).read_bytes()
+        if path == "/":
+            body = body.replace(b"__SETTINGS__", json.dumps(SETTINGS).encode())
+        self.reply(200, body, content_type)
+
+    def do_POST(self):
+        if self.path != "/check":
+            return self.send_error(404)
+        length = self.headers.get("Content-Length", "")
+        if not length.isdecimal():
+            return self.reply_json(411, {"error": "No image was sent."})
+        if int(length) > MAX_BYTES:
+            self.close_connection = True
+            return self.reply_json(413, {"error": "That file is larger than 10 MB. Try a smaller one."})
+        try:
+            with self.lock:
+                result = check(self.model, open_image(self.rfile.read(int(length))))
+        except ValueError as error:
+            return self.reply_json(400, {"error": str(error)})
+        self.reply_json(200, result)
+
+    def reply_json(self, status, content):
+        self.reply(status, json.dumps(content).encode(), "application/json")
+
+    def reply(self, status, body, content_type):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # on Windows this would let two copies share the port
+
+
+def main():
+    try:
+        server = Server(ADDRESS, Handler)
+    except OSError:
+        raise SystemExit(f"Port {ADDRESS[1]} is in use. Close the other copy of SynthGuard AI and try again.")
+    print("Loading the model...")
+    Handler.model = load_model()
+    url = "http://{}:{}".format(*ADDRESS)
+    print(f"SynthGuard AI is running at {url}. Press Ctrl+C to stop.")
+    webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")
+
+
+if __name__ == "__main__":
+    main()

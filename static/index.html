@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SynthGuard AI</title>
+<meta name="theme-color" content="#050706">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<style>
+/* Colours, type and glass are the website's (website/src/index.css). Jade means Real photo, amber AI-made. */
+@font-face { font-family: Geist; src: url(/geist.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+:root {
+  --background: #050706; --foreground: #f1f5f3; --card: #0b0f0d; --primary: #edf3f0; --primary-ink: #07100b;
+  --muted: #9aa8a1; --soft: #c3cec8; --border: #1c2521; --ring: #7ce0ae;
+  --real: #63d79d; --made: #f0a24b; --wrong: #ff8a80;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { scrollbar-color: #26312b var(--background); }
+body {
+  display: flex; flex-direction: column; min-height: 100dvh; overflow-x: clip;
+  background: radial-gradient(56rem 44rem at 8% 38%, rgb(46 170 110 / .2), transparent 70%) var(--background);
+  color: var(--foreground); font: 400 1rem/1.6 Geist, sans-serif; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--real); color: var(--background); }
+a { color: inherit; text-decoration: none; border-radius: 4px; transition: color .2s; }
+a:hover { color: var(--real); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+p { text-wrap: pretty; }
+.wrap { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: clamp(1.25rem, 3vw, 2.5rem); }
+
+header { border-bottom: 1px solid rgb(255 255 255 / .06); }
+header .wrap { display: flex; align-items: center; justify-content: space-between; height: 4rem; }
+.brand { display: flex; align-items: center; gap: .625rem; font-weight: 500; letter-spacing: -.02em; }
+.brand img { width: 1.5rem; height: 1.5rem; }
+.github { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -.75rem; }
+.github svg, footer svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: clamp(3rem, 7vw, 7rem); align-content: start; padding-block: clamp(3rem, 8vh, 6rem) 2rem; }
+
+/* The drop area is the front sheet of three. The two behind it move apart when an image is dragged over. */
+.sheets { position: relative; isolation: isolate; margin: 0 2rem 0 0; }
+.sheet { position: absolute; inset: 0; z-index: -1; border-radius: 22px; background: rgb(20 90 58 / .22); transition: transform .5s var(--ease); }
+.sheet, .drop { --edge: linear-gradient(128deg, #d8ffe9 2%, rgb(110 235 172 / .8) 16%, rgb(50 140 95 / .22) 44%, rgb(30 80 55 / .16) 62%, rgb(130 245 190 / .7) 96%); }
+.sheet::before, .drop::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--edge); pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.sheet:nth-child(1) { transform: translate(32px, -20px); opacity: .4; }
+.sheet:nth-child(2) { transform: translate(16px, -10px); opacity: .7; }
+.over .sheet:nth-child(1) { transform: translate(52px, -34px); }
+.over .sheet:nth-child(2) { transform: translate(26px, -17px); }
+.drop {
+  position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 1.5rem; border-radius: 22px; cursor: pointer;
+  background: linear-gradient(118deg, #123b29, #0a1c14 38%, #081510 70%, #0f3122); text-align: center;
+}
+.drop:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 4px; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop img { position: absolute; inset: 1.25rem; width: calc(100% - 2.5rem); height: calc(100% - 2.5rem); object-fit: contain; }
+.drop img.tiny { image-rendering: pixelated; }
+.ask strong { display: block; font-size: 1.5rem; font-weight: 500; letter-spacing: -.03em; line-height: 1.2; }
+.ask span { display: block; margin-top: .625rem; color: var(--soft); }
+.button { display: inline-flex; align-items: center; height: 2.75rem; padding: 0 1.5rem; border: 0; border-radius: 99px; background: var(--primary); color: var(--primary-ink); font: 500 .9375rem Geist, sans-serif; cursor: pointer; transition: background .2s, transform .2s; }
+.button:hover, .drop:hover .button { background: #fff; }
+.button:active { transform: scale(.98); }
+.ask .button { display: inline-flex; margin-top: 1.5rem; color: var(--primary-ink); }
+
+.under { margin: 1.5rem 2rem 0 0; }
+.error { margin-bottom: 1.25rem; color: var(--wrong); }
+.samples { display: grid; grid-template-columns: repeat(6, 1fr); gap: .625rem; margin-top: .75rem; padding: 0; list-style: none; }
+.samples button { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--card); cursor: pointer; transition: transform .25s var(--ease); }
+.samples button:hover { transform: translateY(-3px); }
+.samples button[aria-pressed=true] { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.samples button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+#another { margin-top: 1.5rem; }
+.samples img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+.result { --size: clamp(2.875rem, 1.2rem + 5.4vw, 6.25rem); min-width: 0; }
+/* tall enough for the two-line question, so nothing moves when the answer replaces it */
+.said { display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(var(--size) * 1.96 + 3rem); }
+h1 { font-size: var(--size); font-weight: 500; letter-spacing: -.045em; line-height: .98; text-wrap: balance; }
+.said p { margin-top: 1rem; font-size: 1.375rem; letter-spacing: -.02em; line-height: 1.4; color: var(--soft); font-variant-numeric: tabular-nums; }
+[data-answer] h1 { font-size: calc(var(--size) * 1.4); }
+[data-answer="Real photo"] h1 { color: var(--real); }
+[data-answer="AI-made"] h1 { color: var(--made); }
+[aria-busy=true] h1 { color: var(--muted); }
+
+.band { position: relative; height: 6rem; margin-top: 2rem; }
+.zones { display: flex; height: 100%; border-radius: 16px; overflow: hidden; }
+.zones i:nth-child(2) { flex: 1; background: repeating-linear-gradient(90deg, #17201b 0 9px, #0e1411 9px 12px); }
+.zones i:nth-child(1), .zones i:nth-child(3) { width: var(--cut); }
+.zones i:nth-child(1) { background: var(--made); }
+.zones i:nth-child(3) { background: var(--real); }
+.handle { position: absolute; inset-block: -.625rem; left: clamp(12px, calc(var(--real-score, 50) * 1% - 4px), calc(100% - 20px)); width: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 4px var(--background); transition: left .7s var(--ease); }
+.zone-names { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 1.25rem; font-size: .9375rem; line-height: 1.5; color: var(--muted); }
+.zone-names b { display: block; font-weight: 400; color: var(--foreground); }
+.zone-names :nth-child(2) { text-align: center; }
+.zone-names > :nth-child(3) { text-align: right; }
+
+.more { min-height: 7.5rem; margin-top: 2.25rem; }
+.note { display: flex; align-items: center; gap: 1.25rem; max-width: 40rem; color: var(--soft); }
+.note img { width: 5rem; height: 5rem; flex: none; border-radius: 10px; image-rendering: pixelated; }
+.facts { display: flex; flex-wrap: wrap; gap: .5rem 2.25rem; margin-top: 1.25rem; font-size: .9375rem; }
+.facts div { display: flex; gap: .625rem; }
+.facts dt { color: var(--muted); }
+.facts dd { font-variant-numeric: tabular-nums; }
+
+footer { border-top: 1px solid var(--border); background: var(--card); font-size: .9375rem; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2.5rem; padding-block: 1.25rem; }
+footer a { display: flex; align-items: center; gap: .5rem; color: var(--foreground); }
+footer a span { color: var(--muted); }
+
+@media (max-width: 56rem) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 3rem; padding-block: 3rem; }
+  .left { width: 100%; max-width: 27rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="brand"><img src="/mark.svg" alt="">SynthGuard AI</span>
+    <a class="github" href="https://github.com/tropicalbee/SynthGuard_AI" aria-label="SynthGuard AI on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="octocat" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="left" aria-label="Choose an image">
+    <div class="sheets" id="sheets">
+      <div class="sheet"></div>
+      <div class="sheet"></div>
+      <label class="drop">
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose an image" aria-describedby="hint">
+        <img id="preview" alt="The image being checked" hidden>
+        <span class="ask" id="ask">
+          <strong>Drop an image here</strong>
+          <span id="hint">or paste it. Made for images of 32 by 32 pixels. Answers for larger ones are unreliable.</span>
+          <span class="button">Choose an image</span>
+        </span>
+      </label>
+    </div>
+    <div class="under">
+      <p class="error" id="error" role="alert" hidden></p>
+      <p>Or try one of these. Each is 32 by 32 pixels.</p>
+      <ul class="samples" id="samples"></ul>
+      <button type="button" class="button" id="another" hidden>Choose another image</button>
+    </div>
+  </section>
+
+  <section class="result" id="result" aria-label="Answer">
+    <div class="said" role="status">
+      <h1 id="answer">Real photo or AI-made?</h1>
+      <p id="sure">It answers only when it is at least <span data-limit></span> sure.</p>
+    </div>
+    <div class="band" aria-hidden="true">
+      <div class="zones"><i></i><i></i><i></i></div>
+      <div class="handle" id="handle" hidden></div>
+    </div>
+    <div class="zone-names">
+      <span><b>AI-made</b><span data-limit></span> sure or more</span>
+      <span><b>Not sure</b>anything between</span>
+      <span><b>Real photo</b><span data-limit></span> sure or more</span>
+    </div>
+    <div class="more">
+      <div id="details" hidden>
+        <div class="note" id="note"><img id="seen" alt="The image at 32 by 32 pixels"><p id="note-text"></p></div>
+        <dl class="facts" id="facts"></dl>
+      </div>
+      <p class="note" id="tested"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/tropicalbee"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#octocat"/></svg><b style="font-weight:500"><span>Made by</span> tropicalbee</b></a>
+    <p>Images stay on this computer and are not saved. Answers are estimates, not proof.</p>
+  </div>
+</footer>
+
+<script>
+const settings = __SETTINGS__
+const limit = settings.confidence_limit * 100
+const $ = (id) => document.getElementById(id)
+const percent = (value, digits = 1) => `${value.toFixed(digits)}%`
+const count = (value) => value.toLocaleString("en-US")
+const noImage = "No image file was found. Save the image first, then choose it."
+let busy = false
+let previewUrl
+
+document.querySelectorAll("[data-limit]").forEach((el) => { el.textContent = percent(limit) })
+document.documentElement.style.setProperty("--cut", `${100 - limit}%`)
+$("tested").textContent = `On 20,000 test images of 32 by 32 pixels it got ${percent(settings.test_accuracy, 2)} right, and ${percent(settings.damaged_accuracy, 2)} when they were blurred, compressed or damaged in other ways.`
+
+for (const name of ["fake-1", "real-1", "fake-2", "real-2", "fake-3", "real-3"]) {
+  const button = document.createElement("button")
+  button.type = "button"
+  button.setAttribute("aria-label", `Sample image ${$("samples").children.length + 1}`)
+  button.setAttribute("aria-pressed", "false")
+  button.innerHTML = `<img src="/samples/${name}.jpg" alt="">`
+  button.onclick = async () => {
+    if (busy) return
+    try {
+      const blob = await (await fetch(`/samples/${name}.jpg`)).blob()
+      run(blob, button, name.startsWith("fake") ? "The true answer for this sample is AI-made." : "The true answer for this sample is Real photo.")
+    } catch { fail("SynthGuard AI has stopped. Start app.py again, then reload this page.") }
+  }
+  const item = document.createElement("li")
+  item.append(button)
+  $("samples").append(item)
+}
+
+function fail(message) {
+  $("error").textContent = message
+  $("error").hidden = false
+  $("error").scrollIntoView({ block: "nearest" })
+}
+
+function reset() {
+  delete $("result").dataset.answer
+  $("answer").textContent = "Real photo or AI-made?"
+  $("sure").textContent = `It answers only when it is at least ${percent(limit)} sure.`
+  $("handle").hidden = $("details").hidden = $("preview").hidden = $("another").hidden = true
+  $("tested").hidden = $("ask").hidden = false
+}
+
+async function run(blob, sample, truth) {
+  if (busy) return
+  $("error").hidden = true
+  for (const button of $("samples").querySelectorAll("button")) button.setAttribute("aria-pressed", button === sample)
+  if (blob.size > 10 * 1024 * 1024) { reset(); return fail("That file is larger than 10 MB. Try a smaller one.") }
+
+  busy = true
+  $("result").setAttribute("aria-busy", "true")
+  $("answer").textContent = "Checking"
+  $("sure").textContent = "This takes a moment."
+  delete $("result").dataset.answer
+  try {
+    const response = await fetch("/check", { method: "POST", body: blob })
+    const result = await response.json()
+    if (!response.ok) { reset(); fail(result.error) } else show(blob, result, truth)
+  } catch {
+    reset()
+    fail("SynthGuard AI has stopped. Start app.py again, then reload this page.")
+  }
+  $("result").removeAttribute("aria-busy")
+  busy = false
+}
+
+function show(blob, result, truth) {
+  URL.revokeObjectURL(previewUrl)
+  previewUrl = URL.createObjectURL(blob)
+  $("preview").src = previewUrl
+  $("preview").classList.toggle("tiny", Math.max(result.width, result.height) <= 128)
+  $("preview").hidden = $("another").hidden = false
+  $("ask").hidden = $("tested").hidden = true
+
+  const sure = Math.max(result.real, result.fake)
+  const unsure = result.answer === "Not sure"
+  const exact = result.width === 32 && result.height === 32
+  $("result").dataset.answer = result.answer
+  $("answer").textContent = result.answer
+  // rounded down, so a score just under the cut-off never reads as if it had reached it
+  $("sure").textContent = unsure ? `${percent(Math.floor(sure * 10) / 10)} sure, but it needs ${percent(limit)}` : `${percent(sure)} sure`
+  if (!exact) $("sure").textContent += ". Don't rely on it, the image is not 32 by 32 pixels."
+  $("handle").style.setProperty("--real-score", result.real)
+  $("handle").hidden = false
+
+  $("seen").src = result.seen
+  $("seen").hidden = exact
+  $("note").hidden = exact && !truth
+  $("note-text").innerHTML = exact ? truth ?? "" : `The image is ${count(result.width)} by ${count(result.height)} pixels, but the model reads only 32 by 32. This is all it saw.`
+  $("facts").innerHTML = [
+    ["AI-made", percent(result.fake, 2)],
+    ["Real photo", percent(result.real, 2)],
+    ["Time", `${Math.round(result.ms)} ms`],
+  ].map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")
+  $("details").hidden = false
+  // in a narrow window the answer sits below the image
+  $("result").scrollIntoView({ block: "nearest" })
+}
+
+$("another").onclick = () => $("file").click()
+$("file").onchange = () => {
+  if ($("file").files[0]) run($("file").files[0])
+  $("file").value = ""
+}
+addEventListener("paste", (event) => {
+  const image = [...event.clipboardData.files].find((file) => file.type.startsWith("image/"))
+  if (image) run(image)
+  else fail(noImage)
+})
+// the whole window accepts a drop, so a near miss doesn't make the browser open the file instead
+addEventListener("dragover", (event) => { event.preventDefault(); $("sheets").classList.add("over") })
+addEventListener("dragleave", (event) => { if (!event.relatedTarget) $("sheets").classList.remove("over") })
+addEventListener("drop", (event) => {
+  event.preventDefault()
+  $("sheets").classList.remove("over")
+  if (event.dataTransfer.files[0]) run(event.dataTransfer.files[0])
+  else fail(noImage)
+})
+</script>
+</body>
+</html>
